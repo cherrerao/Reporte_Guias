@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guías de Remisión · DIRESA Callao</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #eef2f7;
+  --surf:      #ffffff;
+  --surf2:     #f4f7fb;
+  --surf3:     #e4eaf3;
+  --border:    rgba(21,101,192,0.12);
+  --border2:   rgba(21,101,192,0.22);
+  --text:      #0d2137;
+  --muted:     #5a7490;
+  --muted2:    #3d5a73;
+  --accent:    #1565c0;
+  --accent2:   #1976d2;
+  --red:    #c62828; --red-d:    rgba(198,40,40,.08);
+  --orange: #d84315; --orange-d: rgba(216,67,21,.08);
+  --yellow: #e65100; --yellow-d: rgba(230,81,0,.08);
+  --green:  #2e7d32; --green-d:  rgba(46,125,50,.08);
+  --blue:   #1565c0; --blue-d:   rgba(21,101,192,.08);
+  --cyan:   #00695c; --cyan-d:   rgba(0,105,92,.08);
+  --violet: #4527a0; --violet-d: rgba(69,39,160,.08);
+  --purple: #6a1b9a; --purple-d: rgba(106,27,154,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh;}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;gap:14px;
+  padding:0 24px;height:58px;
+  background:#1565c0;
+  border-bottom:1px solid rgba(255,255,255,.12);
+  box-shadow:0 2px 8px rgba(21,101,192,.3);
+}
+.topbar-brand{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#ffffff;letter-spacing:1.5px;white-space:nowrap;}
+.topbar-sep{width:1px;height:20px;background:rgba(255,255,255,.25);flex-shrink:0;}
+.topbar-meta{font-size:12px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:600px;}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.pill-live{display:flex;align-items:center;gap:6px;font-size:11px;color:#a5d6a7;font-weight:600;background:rgba(46,125,50,.3);padding:4px 12px;border-radius:50px;border:1px solid rgba(165,214,167,.3);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#a5d6a7;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.btn-sm{padding:6px 14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:8px;color:#fff;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;}
+.btn-sm:hover{background:rgba(255,255,255,.22);}
+
+/* ── PERIOD BAR ── */
+.period-nav{
+  display:flex;align-items:center;gap:0;
+  border-bottom:1px solid var(--border);
+  background:#ffffff;overflow-x:auto;padding:0 24px;
+  box-shadow:0 1px 4px rgba(21,101,192,.08);
+}
+.period-nav::-webkit-scrollbar{height:0;}
+.period-tab{
+  display:flex;align-items:center;gap:7px;
+  padding:13px 18px;font-size:12px;font-weight:500;
+  color:var(--muted2);cursor:pointer;transition:all .15s;
+  border-bottom:2px solid transparent;white-space:nowrap;flex-shrink:0;
+}
+.period-tab:hover{color:var(--accent);}
+.period-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.period-tab .tab-badge{font-size:10px;padding:1px 7px;border-radius:50px;background:var(--surf3);color:var(--muted);}
+.period-tab.active .tab-badge{background:rgba(21,101,192,.12);color:var(--accent);}
+.nav-refresh{margin-left:auto;padding:8px 14px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted2);font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;flex-shrink:0;}
+.nav-refresh:hover{color:var(--text);border-color:var(--border2);}
+.nav-refresh.spinning svg{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── LOADING ── */
+.loading-overlay{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:16px;}
+.loader{width:40px;height:40px;border:3px solid var(--surf3);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;}
+.loading-text{font-size:13px;color:var(--muted2);}
+
+/* ── MAIN ── */
+.main{padding:24px;max-width:1700px;margin:0 auto;display:flex;flex-direction:column;gap:22px;}
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.sec-title{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);font-weight:700;}
+.sec-line{flex:1;height:1px;background:var(--border);}
+
+/* ── KPI ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.kpi{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default;}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(21,101,192,.12);}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:14px 14px 0 0;}
+.kpi.c-red::after    {background:var(--red);}
+.kpi.c-orange::after {background:var(--orange);}
+.kpi.c-yellow::after {background:var(--yellow);}
+.kpi.c-green::after  {background:var(--green);}
+.kpi.c-blue::after   {background:var(--blue);}
+.kpi.c-violet::after {background:var(--violet);}
+.kpi.c-cyan::after   {background:var(--cyan);}
+.kpi.c-purple::after {background:var(--purple);}
+.kpi-icon{font-size:20px;margin-bottom:8px;}
+.kpi-lbl{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+.kpi-val{font-family:'Space Mono',monospace;font-size:28px;font-weight:700;line-height:1;}
+.kpi.c-red .kpi-val    {color:var(--red);}
+.kpi.c-orange .kpi-val {color:var(--orange);}
+.kpi.c-yellow .kpi-val {color:var(--yellow);}
+.kpi.c-green .kpi-val  {color:var(--green);}
+.kpi.c-blue .kpi-val   {color:var(--blue);}
+.kpi.c-violet .kpi-val {color:var(--violet);}
+.kpi.c-cyan .kpi-val   {color:var(--cyan);}
+.kpi.c-purple .kpi-val {color:var(--purple);}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:3px;}
+
+/* ── SERIES CHART ── */
+.series-wrap{overflow-x:auto;}
+.series-chart{display:flex;align-items:flex-end;gap:4px;height:120px;min-width:100%;padding:0 4px;}
+.s-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:28px;cursor:pointer;}
+.s-bar{width:100%;border-radius:3px 3px 0 0;transition:height .8s ease,opacity .2s;background:linear-gradient(180deg,#1976d2 0%,#0d47a1 100%);}
+.s-col:hover .s-bar{opacity:.75;}
+.s-bar.latest{background:linear-gradient(180deg,#d84315 0%,#bf360c 100%);box-shadow:0 0 8px rgba(216,67,21,.4);}
+.s-label{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;white-space:nowrap;}
+.s-val-top{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;}
+
+/* ── TIPO GRID ── */
+.tipo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.tipo-card{background:var(--surf2);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:4px;}
+.tipo-label{font-size:10px;color:var(--muted2);font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.5px;}
+.tipo-val{font-size:22px;font-weight:700;font-family:'Space Mono',monospace;}
+.tipo-pct{font-size:11px;color:var(--muted);}
+
+/* ── CHARTS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+@media(max-width:1000px){.g2,.g3{grid-template-columns:1fr;}}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;letter-spacing:-.01em;}
+.card-sub{font-size:11px;color:var(--muted);}
+.chart-h180{position:relative;height:180px;}
+.chart-h240{position:relative;height:240px;}
+.chart-h300{position:relative;height:300px;}
+.chart-h360{position:relative;height:360px;}
+
+/* ── ALERT BANNER ── */
+.banner{margin:16px 24px 0;padding:12px 18px;border-radius:12px;border:1px solid;display:flex;gap:10px;align-items:flex-start;}
+.banner.warn{background:var(--orange-d);border-color:rgba(249,115,22,.3);}
+.banner-icon{font-size:16px;flex-shrink:0;}
+.banner-title{font-size:12px;font-weight:600;color:var(--orange);}
+.banner-body{font-size:11px;color:var(--muted2);line-height:1.5;margin-top:4px;}
+.alert-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.alert-chip{background:rgba(216,67,21,.1);border:1px solid rgba(216,67,21,.3);padding:3px 10px;border-radius:20px;font-size:11px;color:var(--orange);}
+
+/* ── BAR CHART ── */
+.bar-chart{display:flex;flex-direction:column;gap:8px;}
+.bar-row{display:flex;align-items:center;gap:10px;}
+.bar-label{font-size:11px;color:var(--muted2);min-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:'Space Mono',monospace;}
+.bar-track{flex:1;background:var(--surf3);border-radius:3px;height:18px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;padding:0 6px;}
+.bar-fill-val{font-size:10px;font-family:'Space Mono',monospace;color:rgba(0,0,0,.6);white-space:nowrap;}
+.bar-count{font-size:11px;font-family:'Space Mono',monospace;color:var(--text);min-width:35px;text-align:right;}
+
+/* ── PILLS ── */
+.pill-filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.pill-f{font-size:11px;font-family:'Space Mono',monospace;padding:4px 12px;border-radius:20px;border:1px solid var(--border2);color:var(--muted2);cursor:pointer;transition:.2s;background:transparent;}
+.pill-f:hover,.pill-f.active{border-color:var(--accent);color:var(--accent);background:rgba(21,101,192,.08);}
+
+/* ── TABLE ── */
+.tbl-card{background:var(--surf);border:1px solid var(--border);border-radius:16px;overflow:hidden;}
+.tbl-bar{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.tbl-bar-title{font-size:13px;font-weight:600;flex:1;min-width:120px;}
+.inp{padding:8px 13px;background:var(--surf2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--muted);}
+select.inp{cursor:pointer;}
+.tbl-count{font-size:11px;color:var(--muted);white-space:nowrap;}
+.tbl-wrap{overflow-x:auto;max-height:480px;overflow-y:auto;}
+.tbl-wrap::-webkit-scrollbar{width:5px;height:5px;}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:4px;}
+th{background:var(--surf2);color:var(--muted);border-bottom:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;}
+thead{position:sticky;top:0;z-index:10;}
+th{padding:9px 14px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);background:var(--surf2);border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;user-select:none;}
+th:hover{color:var(--text);}
+td{padding:9px 14px;font-size:12px;border-bottom:1px solid rgba(21,101,192,.06);vertical-align:middle;color:var(--text);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(21,101,192,.04);}
+.mono{font-family:'Space Mono',monospace;font-size:10px;}
+.tbl-pager{display:flex;align-items:center;gap:10px;padding:11px 18px;border-top:1px solid var(--border);}
+.tbl-pager span{font-size:11px;color:var(--muted);}
+.tbl-pager .btn-sm,.tbl-bar .btn-sm{background:var(--surf2);border:1px solid var(--border2);color:var(--text);}
+.tbl-pager .btn-sm:hover,.tbl-bar .btn-sm:hover{background:var(--surf3);}
+.tr-new td{background:rgba(216,67,21,.04)!important;}
+.tag-new{background:rgba(216,67,21,.12);border:1px solid rgba(216,67,21,.3);color:var(--orange);padding:1px 6px;border-radius:3px;font-size:9px;margin-left:4px;font-family:'Space Mono',monospace;}
+.tag-s001{color:#1565c0;font-weight:600;}
+.tag-s063{color:#6a1b9a;font-weight:600;}
+.tag-s060{color:#2e7d32;font-weight:600;}
+.tag-s057{color:#e65100;font-weight:600;}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:14px 0;}
+
+/* ── ERROR ── */
+.error-panel{margin:40px auto;max-width:560px;text-align:center;padding:32px;}
+.error-panel p{color:var(--red);font-weight:600;margin-bottom:8px;}
+.error-panel small{color:var(--muted2);font-size:12px;display:block;margin-bottom:20px;}
+
+/* ── FOOTER ── */
+.footer{text-align:center;padding:20px;font-size:11px;color:var(--muted);border-top:1px solid var(--border);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <span class="topbar-brand">📦 GUÍAS DE REMISIÓN</span>
+  <div class="topbar-sep"></div>
+  <span class="topbar-meta" id="tb-meta">Cargando datos desde Google Sheets…</span>
+  <div class="topbar-right">
+    <div class="pill-live"><div class="live-dot"></div>GOOGLE SHEETS</div>
+    <button class="btn-sm" onclick="reloadData()">↺ Actualizar</button>
+  </div>
+</div>
+
+<!-- PERIOD TABS -->
+<div class="period-nav" id="period-nav">
+  <button class="nav-refresh" id="refresh-btn" onclick="reloadData()" title="Recargar datos">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0018.49 15"/></svg>
+    Actualizar
+  </button>
+</div>
+
+<!-- ALERT BANNER -->
+<div id="global-banner" style="display:none"></div>
+
+<!-- DASHBOARD CONTENT -->
+<div id="dash-content">
+  <div class="loading-overlay">
+    <div class="loader"></div>
+    <div class="loading-text">Conectando con Google Sheets…</div>
+  </div>
+</div>
+
+<div class="footer" id="footer-txt"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG — FILE_ID del Excel subido en Google Drive
+// El archivo es un .xlsx — se exporta como CSV desde Drive
+// ═══════════════════════════════════════════════════════════════
+const FILE_ID          = '1ZjX1TpNia_gHTBtwvzLVsY4xxf7h-W23';
+const SHEET_DETALLE    = 'DETALLE';
+const SHEET_RESUMEN    = 'RESUMEN';
+const FILE_ID_GUIAS    = '1OimFkLxrrtIOow6cDJZQvW7ygaoCQ-VQ';
+const SHEET_ANULADAS   = 'GUIAS_ANULADAS';
+// gid=0 → GUIAS_FALTENTES_2024 (primera hoja)
+// gid=1 → GUIAS_ANULADAS (segunda hoja) — Drive asigna gid secuencial por orden
+const GID_ANULADAS     = '838410006'; // se intenta primero por nombre; si falla, se prueba gid numérico
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+Chart.register(ChartDataLabels);
+let detalleData  = [];
+let resumenData  = [];
+let anuladasData = [];
+let currentPeriod = 'todos';
+let activeRedFilter = 'TODOS';
+let charts = {};
+let sortCol = 'fecha', sortDir = -1;
+let page = 1;
+const PAGE = 50;
+
+// ═══════════════════════════════════════════════════════════════
+// FETCH — El archivo es un Excel (.xlsx) en Google Drive.
+// Drive permite exportarlo como CSV usando /export con sheet=nombre
+// Se intentan múltiples estrategias + fallback CORS
+// ═══════════════════════════════════════════════════════════════
+async function fetchSheet(tabName, fileId) {
+  const id = fileId || FILE_ID;
+  const exportUrl = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&sheet=${encodeURIComponent(tabName)}`;
+  const gvizUrl   = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+
+  const isValid = (csv) => csv && csv.length > 50 && !csv.toLowerCase().includes('<!doctype') && !csv.toLowerCase().includes('<html');
+
+  const tryFetch = async (url) => {
+    try {
+      const res = await fetch(url, { redirect: 'follow' });
+      if (res.ok) { const t = await res.text(); if (isValid(t)) return t; }
+    } catch(e) {}
+    return null;
+  };
+
+  // Intentos directos
+  let csv = await tryFetch(exportUrl) || await tryFetch(gvizUrl);
+
+  // Proxies CORS
+  if (!csv) {
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(exportUrl)}`,
+      `https://corsproxy.io/?${encodeURIComponent(exportUrl)}`,
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(gvizUrl)}`,
+      `https://corsproxy.io/?${encodeURIComponent(gvizUrl)}`,
+      `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(gvizUrl)}`,
+    ];
+    for (const proxy of proxies) {
+      const t = await tryFetch(proxy);
+      if (t) { csv = t; break; }
+    }
+  }
+
+  if (!csv) throw new Error(`No se pudo cargar la hoja "${tabName}". Asegúrate de que el archivo esté compartido como "Cualquiera con el enlace puede ver".`);
+
+  return parseCSV(csv);
+}
+
+function parseCSV(csv) {
+  const lines = csv.split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+
+  function parseLine(line) {
+    const result = [];
+    let current = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; continue; }
+      if (ch === ',' && !inQ) { result.push(current.trim()); current = ''; continue; }
+      current += ch;
+    }
+    result.push(current.trim());
+    return result;
+  }
+
+  const headers = parseLine(lines[0]).map(h => h.replace(/^"|"$/g,'').trim());
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseLine(lines[i]);
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = (cols[idx] || '').replace(/^"|"$/g,'').trim(); });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+// Función específica para GUIAS_ANULADAS — prueba por nombre y por gid
+// para garantizar que se cargue la hoja correcta del Excel
+async function fetchAnuladas() {
+  const id = FILE_ID_GUIAS;
+  const isValid = (csv) => {
+    if (!csv || csv.length < 50) return false;
+    if (csv.toLowerCase().includes('<!doctype') || csv.toLowerCase().includes('<html')) return false;
+    const firstLine = csv.split('\n')[0].toLowerCase();
+    return firstLine.includes('alm_dest') || firstLine.includes('movfechreg') || firstLine.includes('n_documento');
+  };
+  const urls = [
+    `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&sheet=${encodeURIComponent(SHEET_ANULADAS)}`,
+    `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_ANULADAS)}`,
+    `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=1`,
+    `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=2`,
+  ];
+  const makeProxies = (url) => [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  ];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { redirect:'follow' });
+      if (res.ok) { const t = await res.text(); if (isValid(t)) return parseCSV(t); }
+    } catch(e) {}
+    for (const proxy of makeProxies(url)) {
+      try {
+        const res = await fetch(proxy);
+        if (res.ok) { const t = await res.text(); if (isValid(t)) return parseCSV(t); }
+      } catch(e) {}
+    }
+  }
+  return [];
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PARSE DETALLE
+// Columnas reales del Excel: Red, Centro, Archivo, Codigo Extraído, Fecha Modificación
+// ═══════════════════════════════════════════════════════════════
+function parseDetalle(rows) {
+  return rows
+    .filter(r => r['Red'] || r['Centro'])
+    .map(r => {
+      const red     = (r['Red']               || '').trim();
+      const centro  = (r['Centro']            || '').trim();
+      const archivo = (r['Archivo']           || '').trim();
+      const codigo  = (r['Codigo Extraído']   || r['Código Extraído'] || r['Codigo Extraido'] || '').trim();
+      const fechaStr = (r['Fecha Modificación'] || r['Fecha Modificacion'] || r['Fecha'] || '').trim();
+
+      let fecha = null;
+      if (fechaStr) {
+        // Formato "YYYY-MM-DD HH:MM:SS" o "DD/MM/YYYY"
+        let d = new Date(fechaStr);
+        if (isNaN(d)) d = new Date(fechaStr.replace(/(\d{2})\/(\d{2})\/(\d{4})/,'$3-$2-$1'));
+        if (!isNaN(d)) fecha = d;
+      }
+
+      if (!fecha) return null;
+
+      const mesKey    = fecha.getFullYear() + '-' + String(fecha.getMonth()+1).padStart(2,'0');
+      const mesNombre = fecha.toLocaleDateString('es-PE',{month:'long',year:'numeric'});
+
+      return { red, centro, archivo, codigo, fecha, mesKey, mesNombre };
+    })
+    .filter(Boolean);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PARSE RESUMEN
+// Columnas reales: Red, Centro, Total, S057, S063, S060, S001
+// ═══════════════════════════════════════════════════════════════
+function parseResumen(rows) {
+  return rows
+    .filter(r => {
+      const red    = (r['Red']    || '').trim();
+      const centro = (r['Centro'] || '').trim();
+      return (red || centro) && red.toUpperCase() !== 'TOTAL GENERAL' && centro.toUpperCase() !== 'TOTAL GENERAL';
+    })
+    .map(r => ({
+      red:    (r['Red']    || '').trim(),
+      centro: (r['Centro'] || '').trim(),
+      total:  parseFloat(r['Total'] || 0) || 0,
+      s057:   parseFloat(r['S057']  || 0) || 0,
+      s063:   parseFloat(r['S063']  || 0) || 0,
+      s060:   parseFloat(r['S060']  || 0) || 0,
+      s001:   parseFloat(r['S001']  || 0) || 0,
+    }));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PARSE ANULADAS
+// Columnas: TMOV, MOVNUMERO, MOVFECHREG, ALM_DEST, NOMBRE_DOCUMENTO,
+//           N_DOCUMENTO, bloqueo, cod guia, red1
+// Solo se muestran: fecha (MOVFECHREG), establecimiento (ALM_DEST),
+//                   n_documento (N_DOCUMENTO), red (red1)
+// ═══════════════════════════════════════════════════════════════
+function parseAnuladas(rows) {
+  // Validar que sea la hoja correcta: debe tener columna MOVFECHREG o ALM_DEST
+  // Si la primera fila tiene columnas de DETALLE (Red, Centro, Archivo) es la hoja equivocada
+  if (!rows.length) return [];
+  const firstKeys = Object.keys(rows[0]);
+  if (firstKeys.includes('Red') || firstKeys.includes('Archivo') || firstKeys.includes('Codigo Extraído')) {
+    console.warn('parseAnuladas: se recibió la hoja equivocada, ignorando.');
+    return [];
+  }
+
+  return rows
+    .filter(r => r['ALM_DEST'] || r['N_DOCUMENTO'])
+    .map(r => {
+      const fechaStr = (r['MOVFECHREG'] || '').trim();
+      let fecha = null;
+      if (fechaStr) {
+        // Drive exporta fechas datetime como "M/D/YYYY HH:MM:SS" o "M/D/YYYY"
+        // También puede venir "YYYY-MM-DD" o "DD/MM/YYYY"
+        let d = new Date(fechaStr);
+        if (!isNaN(d)) {
+          fecha = d;
+        } else {
+          // intentar DD/MM/YYYY → YYYY-MM-DD
+          const m1 = fechaStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+          if (m1) {
+            d = new Date(`${m1[3]}-${m1[2].padStart(2,'0')}-${m1[1].padStart(2,'0')}`);
+            if (!isNaN(d)) fecha = d;
+          }
+        }
+      }
+      return {
+        fecha,
+        establecimiento: (r['ALM_DEST']   || '').trim(),
+        nDocumento:      (r['N_DOCUMENTO'] || '').trim(),
+        red:             (r['red1']        || '').trim(),
+      };
+    })
+    .filter(r => r.establecimiento || r.nDocumento)
+    .sort((a, b) => {
+      const redCmp = (a.red || '').localeCompare(b.red || '');
+      if (redCmp !== 0) return redCmp;
+      return (a.establecimiento || '').localeCompare(b.establecimiento || '');
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT / RELOAD
+// ═══════════════════════════════════════════════════════════════
+async function reloadData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  document.getElementById('dash-content').innerHTML = `
+    <div class="loading-overlay">
+      <div class="loader"></div>
+      <div class="loading-text">Leyendo hojas desde Google Sheets…</div>
+    </div>`;
+
+  try {
+    const [rawDetalle, rawResumen, rawAnuladas] = await Promise.all([
+      fetchSheet(SHEET_DETALLE, FILE_ID),
+      fetchSheet(SHEET_RESUMEN, FILE_ID),
+      fetchAnuladas().catch(() => []),
+    ]);
+
+    detalleData  = parseDetalle(rawDetalle);
+    resumenData  = parseResumen(rawResumen);
+    anuladasData = parseAnuladas(rawAnuladas);
+
+    if (!detalleData.length) throw new Error('No se encontraron filas válidas en la hoja DETALLE.');
+
+    buildPeriodTabs();
+    renderAll();
+  } catch(err) {
+    document.getElementById('dash-content').innerHTML = `
+      <div class="error-panel">
+        <p>Error al cargar los datos</p>
+        <small>${err.message}</small>
+        <small style="margin-top:8px;">Verifica que el Google Sheet esté compartido como "Cualquiera con el enlace puede ver".</small>
+        <button class="btn-sm" onclick="reloadData()" style="margin-top:16px;background:#1565c0;border-color:#1565c0;">↺ Reintentar</button>
+      </div>`;
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PERIOD TABS
+// ═══════════════════════════════════════════════════════════════
+function buildPeriodTabs() {
+  const nav = document.getElementById('period-nav');
+  const refreshBtn = nav.querySelector('.nav-refresh');
+  nav.innerHTML = '';
+  nav.appendChild(refreshBtn);
+
+  const counts = {};
+  detalleData.forEach(r => { counts[r.mesKey] = (counts[r.mesKey]||0) + 1; });
+  const meses = Object.keys(counts).sort();
+
+  const tabAll = document.createElement('div');
+  tabAll.className = 'period-tab' + (currentPeriod === 'todos' ? ' active' : '');
+  tabAll.innerHTML = `<span>Todos los períodos</span><span class="tab-badge">${detalleData.length}</span>`;
+  tabAll.onclick = () => setPeriod('todos', tabAll);
+  nav.insertBefore(tabAll, refreshBtn);
+
+  const dotColors = ['#1565c0','#22c55e','#f97316','#a78bfa','#f59e0b','#06b6d4','#ef4444','#8b5cf6'];
+  meses.forEach((m, i) => {
+    const sample = detalleData.find(r => r.mesKey === m);
+    const nombre = sample ? sample.mesNombre : m;
+    const tab = document.createElement('div');
+    tab.className = 'period-tab' + (currentPeriod === m ? ' active' : '');
+    const color = dotColors[i % dotColors.length];
+    tab.innerHTML = `
+      <div style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></div>
+      <span>${nombre}</span>
+      <span class="tab-badge">${counts[m]}</span>`;
+    tab.onclick = () => setPeriod(m, tab);
+    nav.insertBefore(tab, refreshBtn);
+  });
+}
+
+function setPeriod(p, tabEl) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  page = 1;
+  activeRedFilter = 'TODOS';
+  renderAll();
+}
+
+function getFilteredDetalle() {
+  if (currentPeriod === 'todos') return detalleData;
+  return detalleData.filter(r => r.mesKey === currentPeriod);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════
+function renderAll() {
+  const data = getFilteredDetalle();
+  const periodo = currentPeriod === 'todos'
+    ? 'Todos los períodos'
+    : (data[0]?.mesNombre || currentPeriod);
+
+  const total = data.length;
+  const now = new Date();
+  const h48 = new Date(now - 48*3600*1000);
+  const nuevas = data.filter(r => r.fecha >= h48).length;
+  const centros = new Set(data.map(r => r.centro)).size;
+
+  document.getElementById('tb-meta').textContent =
+    `${periodo} · ${total.toLocaleString()} guías · ${centros} centros · ${nuevas > 0 ? nuevas + ' nuevas últimas 48h' : 'sin nuevas recientes'}`;
+
+  document.getElementById('footer-txt').textContent =
+    `DIRESA Callao · DEMID · Guías de Remisión SISMED · Fuente: Google Sheets · Período: ${periodo} · ${total} registros.`;
+
+  renderBanner(data);
+
+  document.getElementById('dash-content').innerHTML = buildDashHTML();
+
+  renderKPIs(data);
+  renderSeriesChart(data);
+  renderTiposChart(data);
+  renderRedesChart(data);
+  buildRedFilters(data);
+  renderResumenTable();
+  renderDetalleTable(data);
+  renderAnuladas();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BANNER
+// ═══════════════════════════════════════════════════════════════
+function renderBanner(data) {
+  const el = document.getElementById('global-banner');
+  const now = new Date();
+  const h48 = new Date(now - 48*3600*1000);
+  const recientes = data.filter(r => r.fecha >= h48);
+
+  if (!recientes.length) { el.style.display = 'none'; return; }
+
+  const byCentro = {};
+  recientes.forEach(r => { byCentro[r.centro] = (byCentro[r.centro]||0) + 1; });
+  const chips = Object.entries(byCentro).sort((a,b)=>b[1]-a[1])
+    .map(([c,n]) => `<span class="alert-chip">📌 ${c.length>35?c.slice(0,33)+'…':c} (${n})</span>`).join('');
+
+  el.style.display = 'block';
+  el.innerHTML = `<div class="banner warn">
+    <div class="banner-icon">⚠️</div>
+    <div style="flex:1">
+      <div class="banner-title">Nuevas guías subidas en las últimas 48h — Pendientes de descarga en SISMED</div>
+      <div class="banner-body">${recientes.length} guías recientes en ${Object.keys(byCentro).length} centros.</div>
+      <div class="alert-chips">${chips}</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HTML SCAFFOLD
+// ═══════════════════════════════════════════════════════════════
+function buildDashHTML() {
+  return `
+  <div class="main">
+
+    <!-- ══ DETALLE DE GUÍAS — ARRIBA ══ -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">⏱ Detalle de Guías</span><div class="sec-line"></div></div>
+      <div class="tbl-card">
+        <div class="tbl-bar">
+          <span class="tbl-bar-title">Guías (recientes primero)</span>
+          <input class="inp" type="text" id="t-search-det" placeholder="🔍 Buscar archivo, código o centro..." style="width:260px" oninput="filterDetalle()">
+          <select class="inp" id="t-red-det" onchange="filterDetalle()"><option value="">Todas las redes</option></select>
+          <span class="tbl-count" id="t-count-det"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th onclick="sortDet('fecha')">Fecha</th>
+              <th>Hora</th>
+              <th onclick="sortDet('red')">Red</th>
+              <th onclick="sortDet('centro')">Centro</th>
+              <th onclick="sortDet('codigo')">Código</th>
+            </tr></thead>
+            <tbody id="detalle-tbody"></tbody>
+          </table>
+        </div>
+        <div class="tbl-pager">
+          <button class="btn-sm" onclick="prevPageDet()">← Anterior</button>
+          <span id="t-pager-det"></span>
+          <button class="btn-sm" onclick="nextPageDet()">Siguiente →</button>
+          <button class="btn-sm" onclick="exportExcel()" style="margin-left:auto">⬇ Exportar Excel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Indicadores Clave</span><div class="sec-line"></div></div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </div>
+
+    <!-- Fila 1: Actividad diaria + Tipos -->
+    <div class="g2">
+      <div class="card">
+        <div class="card-hdr">
+          <div><div class="card-title">Actividad Diaria — Guías Subidas</div><div class="card-sub" id="sub-dias">–</div></div>
+        </div>
+        <div class="series-wrap"><div class="series-chart" id="series-chart"></div></div>
+        <div style="margin-top:10px;font-size:10px;color:var(--muted)">🟠 últimas 48h &nbsp;|&nbsp; 🔵 días anteriores</div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <div><div class="card-title">Distribución por Tipo de Guía</div><div class="card-sub" id="sub-tipos">–</div></div>
+        </div>
+        <div class="tipo-grid" id="tipo-grid"></div>
+        <div class="divider"></div>
+        <div class="bar-chart" id="tipo-bars"></div>
+      </div>
+    </div>
+
+    <!-- Fila 2: Por red + top centros -->
+    <div class="g2">
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">Guías por Red</div><div class="card-sub">Distribución por red de salud</div></div></div>
+        <div class="chart-h240"><canvas id="cRedes"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div><div class="card-title">Top Centros de Salud</div><div class="card-sub">Mayor cantidad de guías — top 12</div></div></div>
+        <div class="chart-h240"><canvas id="cCentros"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Tabla resumen por centro -->
+    <div>
+      <div class="sec-hdr"><span class="sec-title">Resumen por Centro</span><div class="sec-line"></div></div>
+      <div class="tbl-card">
+        <div class="tbl-bar">
+          <span class="tbl-bar-title">Guías por establecimiento</span>
+          <input class="inp" type="text" id="t-search-res" placeholder="🔍 Buscar centro..." style="width:220px" oninput="filterResumen()">
+          <div class="pill-filter-row" id="filter-redes" style="margin:0;"></div>
+          <span class="tbl-count" id="t-count-res"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Red</th>
+              <th>Centro</th>
+              <th>Total</th>
+              <th class="tag-s001">S001</th>
+              <th class="tag-s063">S063</th>
+              <th class="tag-s060">S060</th>
+              <th class="tag-s057">S057</th>
+            </tr></thead>
+            <tbody id="resumen-tbody"></tbody>
+          </table>
+          <div id="resumen-empty" style="display:none;text-align:center;padding:28px;color:var(--muted);font-size:12px;">Sin resultados</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GUÍAS ANULADAS ══ -->
+    <div>
+      <div class="sec-hdr">
+        <span class="sec-title" style="color:var(--red)">🔴 Guías Anuladas</span>
+        <div class="sec-line"></div>
+      </div>
+      <div class="tbl-card">
+        <div class="tbl-bar">
+          <span class="tbl-bar-title">Guías anuladas — ordenadas por red y establecimiento</span>
+          <input class="inp" type="text" id="t-search-anu" placeholder="🔍 Buscar establecimiento, doc o red..." style="width:280px" oninput="filterAnuladas()">
+          <select class="inp" id="t-red-anu" onchange="filterAnuladas()"><option value="">Todas las redes</option></select>
+          <span class="tbl-count" id="t-count-anu"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th onclick="sortAnu('fecha')">Fecha</th>
+              <th onclick="sortAnu('establecimiento')">Establecimiento</th>
+              <th onclick="sortAnu('nDocumento')">N° Documento</th>
+              <th onclick="sortAnu('red')">Red</th>
+            </tr></thead>
+            <tbody id="anuladas-tbody"></tbody>
+          </table>
+          <div id="anuladas-empty" style="display:none;text-align:center;padding:28px;color:var(--muted);font-size:12px;">No se encontraron guías anuladas</div>
+        </div>
+        <div class="tbl-pager">
+          <button class="btn-sm" onclick="prevPageAnu()">← Anterior</button>
+          <span id="t-pager-anu"></span>
+          <button class="btn-sm" onclick="nextPageAnu()">Siguiente →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KPIs
+// ═══════════════════════════════════════════════════════════════
+function renderKPIs(data) {
+  const now = new Date();
+  const h48 = new Date(now - 48*3600*1000);
+  const total   = data.length;
+  const nuevas  = data.filter(r => r.fecha >= h48).length;
+  const centros = new Set(data.map(r => r.centro)).size;
+  const redes   = new Set(data.map(r => r.red).filter(r => r && r.toUpperCase() !== 'NO PERTENECE A NINGUNA RED')).size;
+  const ultima  = data.reduce((a,b) => (!a || b.fecha > a.fecha) ? b : a, null);
+
+  const tipoCount = (prefix) => data.filter(r => r.codigo && r.codigo.startsWith(prefix+'-')).length;
+  const s001 = tipoCount('001');
+  const s063 = tipoCount('063');
+  const s060 = tipoCount('060');
+  const s057 = tipoCount('057');
+
+  const kpis = [
+    {lbl:'Total Guías',    val:total.toLocaleString(),  sub:'en el período',     icon:'📦', c:'c-blue'},
+    {lbl:'Últimas 48h',   val:nuevas,                   sub:'subidas recientes', icon:'🟠', c:nuevas>0?'c-orange':'c-green'},
+    {lbl:'Centros',       val:centros,                  sub:'establecimientos',  icon:'🏥', c:'c-cyan'},
+    {lbl:'Redes',         val:redes,                    sub:'+ sin red',         icon:'🌐', c:'c-violet'},
+    {lbl:'Guía S001',     val:s001,                     sub:`${total?((s001/total)*100).toFixed(1):'0'}% del total`, icon:'🔵', c:'c-blue'},
+    {lbl:'Guía S063',     val:s063,                     sub:`${total?((s063/total)*100).toFixed(1):'0'}% del total`, icon:'🟣', c:'c-purple'},
+    {lbl:'Guía S060',     val:s060,                     sub:`${total?((s060/total)*100).toFixed(1):'0'}% del total`, icon:'🟢', c:'c-green'},
+    {lbl:'Guía S057',     val:s057,                     sub:`${total?((s057/total)*100).toFixed(1):'0'}% del total`, icon:'🟡', c:'c-yellow'},
+  ];
+  if (ultima) {
+    kpis.push({
+      lbl:'Último ingreso',
+      val:ultima.fecha.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'}),
+      sub:ultima.centro?.substring(0,28)||'–',
+      icon:'📅', c:'c-cyan'
+    });
+  }
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.c}">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-val">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SERIES CHART (actividad diaria)
+// ═══════════════════════════════════════════════════════════════
+function renderSeriesChart(data) {
+  const byday = {};
+  data.forEach(r => {
+    const d = r.fecha.toISOString().substring(0,10);
+    byday[d] = (byday[d]||0) + 1;
+  });
+  const sorted = Object.entries(byday).sort((a,b)=>a[0]>b[0]?1:-1);
+  const max = Math.max(...sorted.map(([,v])=>v),1);
+  const now = new Date();
+  const h48 = new Date(now - 48*3600*1000);
+
+  const el = document.getElementById('series-chart');
+  const subEl = document.getElementById('sub-dias');
+  if (!el) return;
+  if (subEl) subEl.textContent = `${sorted.length} días con actividad`;
+
+  el.innerHTML = sorted.map(([d,v]) => {
+    const pct = Math.round((v/max)*100);
+    const dt = new Date(d + 'T12:00:00');
+    const isNew = dt >= h48;
+    const label = d.substring(5);
+    return `
+      <div class="s-col" title="${d}: ${v} guías">
+        <div class="s-val-top" style="color:${isNew?'var(--orange)':'var(--muted)'}">${v}</div>
+        <div class="s-bar ${isNew?'latest':''}" style="height:${Math.max(pct,4)}%;"></div>
+        <div class="s-label">${label}</div>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TIPOS
+// ═══════════════════════════════════════════════════════════════
+function renderTiposChart(data) {
+  const tipos = { S001:0, S063:0, S060:0, S057:0 };
+  data.forEach(r => {
+    const code = r.codigo || '';
+    if (code.startsWith('001-')) tipos.S001++;
+    else if (code.startsWith('063-')) tipos.S063++;
+    else if (code.startsWith('060-')) tipos.S060++;
+    else if (code.startsWith('057-')) tipos.S057++;
+  });
+
+  const total = Object.values(tipos).reduce((a,b)=>a+b,0) || 1;
+  const colors = { S001:'#1565c0', S063:'#6a1b9a', S060:'#2e7d32', S057:'#e65100' };
+  const labels = { S001:'Guía S001', S063:'Guía S063', S060:'Guía S060', S057:'Guía S057' };
+
+  const grid = document.getElementById('tipo-grid');
+  const bars = document.getElementById('tipo-bars');
+  const subEl = document.getElementById('sub-tipos');
+  if (!grid || !bars) return;
+  if (subEl) subEl.textContent = `${total} total`;
+
+  const maxV = Math.max(...Object.values(tipos), 1);
+
+  grid.innerHTML = Object.entries(tipos).map(([k,v]) => `
+    <div class="tipo-card">
+      <div class="tipo-label">${k}</div>
+      <div class="tipo-val" style="color:${colors[k]}">${v.toLocaleString()}</div>
+      <div class="tipo-pct">${((v/total)*100).toFixed(1)}% del total</div>
+    </div>`).join('');
+
+  bars.innerHTML = Object.entries(tipos).sort((a,b)=>b[1]-a[1]).map(([k,v]) => {
+    const pct = maxV ? Math.round((v/maxV)*100) : 0;
+    const col = colors[k];
+    return `
+      <div class="bar-row">
+        <div class="bar-label" style="color:${col}">${labels[k]}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${col}20;border-left:3px solid ${col}">
+            <span class="bar-fill-val" style="color:${col}">${v}</span>
+          </div>
+        </div>
+        <div class="bar-count" style="color:${col}">${((v/total)*100).toFixed(0)}%</div>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHARTS (Chart.js)
+// ═══════════════════════════════════════════════════════════════
+const baseOpts = () => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{
+    legend:{display:false},
+    tooltip:{backgroundColor:'#0d2137',borderColor:'rgba(21,101,192,.2)',borderWidth:1,titleColor:'#ffffff',bodyColor:'#90b4c8',padding:11,titleFont:{family:'Space Mono',size:11},bodyFont:{family:'DM Sans',size:12}},
+    datalabels:{display:false}
+  }
+});
+
+function renderRedesChart(data) {
+  if (charts.redes) { charts.redes.destroy(); }
+
+  const byred = {};
+  data.forEach(r => {
+    const red = r.red || 'SIN RED';
+    byred[red] = (byred[red]||0) + 1;
+  });
+
+  const sorted = Object.entries(byred).sort((a,b)=>b[1]-a[1]);
+  const labels = sorted.map(([k])=> k.replace('NO PERTENECE A NINGUNA RED','SIN RED').length>28?k.replace('NO PERTENECE A NINGUNA RED','SIN RED').slice(0,26)+'…':k.replace('NO PERTENECE A NINGUNA RED','SIN RED'));
+  const redColors = ['#1565c0','#6a1b9a','#2e7d32','#64748b','#d84315','#00695c'];
+
+  const canvas = document.getElementById('cRedes');
+  if (!canvas) return;
+  charts.redes = new Chart(canvas, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        data: sorted.map(([,v])=>v),
+        backgroundColor: sorted.map((_,i) => redColors[i % redColors.length] + 'cc'),
+        borderRadius:4
+      }]
+    },
+    options:{...baseOpts(),indexAxis:'y',
+      plugins:{
+        ...baseOpts().plugins,
+        datalabels:{display:true,color:'#0d2137',anchor:'end',align:'end',font:{size:9,family:'Space Mono'},formatter:v=>v.toLocaleString('es-PE')}
+      },
+      scales:{
+        x:{grid:{color:'rgba(21,101,192,.08)'},ticks:{color:'#5a7490',font:{size:9}}},
+        y:{grid:{display:false},ticks:{color:'#0d2137',font:{size:10}}}
+      }
+    }
+  });
+}
+
+function renderCentrosChart(data) {
+  if (charts.centros) { charts.centros.destroy(); }
+
+  const bycent = {};
+  data.forEach(r => { bycent[r.centro] = (bycent[r.centro]||0) + 1; });
+  const top12 = Object.entries(bycent).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const labels = top12.map(([k])=> k.length>30?k.slice(0,28)+'…':k);
+  const maxV = top12[0]?.[1] || 1;
+
+  const canvas = document.getElementById('cCentros');
+  if (!canvas) return;
+  charts.centros = new Chart(canvas, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        data: top12.map(([,v])=>v),
+        backgroundColor: top12.map(([,v]) => v > maxV*.5 ? 'rgba(21,101,192,.8)' : v > maxV*.2 ? 'rgba(21,101,192,.6)' : 'rgba(21,101,192,.4)'),
+        borderRadius:4
+      }]
+    },
+    options:{...baseOpts(),indexAxis:'y',
+      plugins:{
+        ...baseOpts().plugins,
+        datalabels:{display:true,color:'#0d2137',anchor:'end',align:'end',font:{size:9,family:'Space Mono'},formatter:v=>v.toLocaleString('es-PE')}
+      },
+      scales:{
+        x:{grid:{color:'rgba(21,101,192,.08)'},ticks:{color:'#5a7490',font:{size:9}}},
+        y:{grid:{display:false},ticks:{color:'#0d2137',font:{size:9}}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESUMEN TABLE
+// ═══════════════════════════════════════════════════════════════
+let resumenFiltered = [];
+
+function buildRedFilters(data) {
+  // Rellenar selector de red en detalle
+  const sel = document.getElementById('t-red-det');
+  if (sel) {
+    const redes = [...new Set(data.map(r => r.red).filter(Boolean))].sort();
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">Todas las redes</option>' + redes.map(r=>`<option value="${r}">${r.replace('NO PERTENECE A NINGUNA RED','SIN RED')}</option>`).join('');
+    sel.value = prev;
+  }
+
+  // Pills para tabla resumen
+  const container = document.getElementById('filter-redes');
+  if (!container) return;
+  const redesRes = [...new Set(resumenData.map(r => r.red).filter(Boolean))].sort();
+  container.innerHTML =
+    `<button class="pill-f ${activeRedFilter==='TODOS'?'active':''}" onclick="setRedFilter('TODOS',this)">TODOS</button>` +
+    redesRes.map(r => `<button class="pill-f ${activeRedFilter===r?'active':''}" onclick="setRedFilter('${r}',this)">${r.replace('NO PERTENECE A NINGUNA RED','SIN RED')}</button>`).join('');
+  
+  // Render charts that need data
+  renderRedesChart(data);
+  renderCentrosChart(data);
+  renderResumenTable();
+}
+
+function setRedFilter(red, el) {
+  activeRedFilter = red;
+  document.querySelectorAll('#filter-redes .pill-f').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderResumenRows();
+}
+
+function filterResumen() {
+  renderResumenRows();
+}
+
+function renderResumenTable() {
+  resumenFiltered = [...resumenData];
+  renderResumenRows();
+}
+
+function renderResumenRows() {
+  const q = (document.getElementById('t-search-res')?.value || '').toLowerCase();
+  let rows = resumenData.filter(r => {
+    const matchRed = activeRedFilter === 'TODOS' || r.red === activeRedFilter;
+    const matchQ = !q || r.centro.toLowerCase().includes(q) || r.red.toLowerCase().includes(q);
+    return matchRed && matchQ;
+  });
+  rows.sort((a,b) => b.total - a.total);
+
+  const cnt = document.getElementById('t-count-res');
+  const tbody = document.getElementById('resumen-tbody');
+  const empty = document.getElementById('resumen-empty');
+  if (!tbody) return;
+
+  if (cnt) cnt.textContent = rows.length + ' centros';
+  if (empty) empty.style.display = rows.length ? 'none' : 'block';
+
+  tbody.innerHTML = rows.map(r => {
+    const red = r.red.replace('NO PERTENECE A NINGUNA RED','Sin red');
+    return `<tr>
+      <td style="font-size:11px;color:var(--muted2)">${red}</td>
+      <td style="font-weight:500">${r.centro}</td>
+      <td class="mono" style="font-weight:700">${r.total}</td>
+      <td class="mono tag-s001">${r.s001||0}</td>
+      <td class="mono tag-s063">${r.s063||0}</td>
+      <td class="mono tag-s060">${r.s060||0}</td>
+      <td class="mono tag-s057">${r.s057||0}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DETALLE TABLE
+// ═══════════════════════════════════════════════════════════════
+let detalleFiltered = [];
+
+function renderDetalleTable(data) {
+  detalleFiltered = [...data].sort((a,b) => b.fecha - a.fecha);
+  filterDetalle();
+}
+
+function filterDetalle() {
+  const q   = (document.getElementById('t-search-det')?.value || '').toLowerCase();
+  const red = document.getElementById('t-red-det')?.value || '';
+  const data = getFilteredDetalle();
+
+  let rows = [...data].sort((a,b) => {
+    const av = a[sortCol], bv = b[sortCol];
+    if (av instanceof Date) return (av - bv) * sortDir;
+    return String(av||'').localeCompare(String(bv||'')) * sortDir;
+  });
+
+  if (red) rows = rows.filter(r => r.red === red);
+  if (q)   rows = rows.filter(r =>
+    r.archivo.toLowerCase().includes(q) ||
+    r.codigo.toLowerCase().includes(q) ||
+    r.centro.toLowerCase().includes(q) ||
+    r.red.toLowerCase().includes(q)
+  );
+
+  detalleFiltered = rows;
+  page = 1;
+  renderDetalleRows();
+}
+
+function renderDetalleRows() {
+  const totalP = Math.ceil(detalleFiltered.length / PAGE) || 1;
+  if (page > totalP) page = totalP;
+  const slice = detalleFiltered.slice((page-1)*PAGE, page*PAGE);
+
+  const cnt   = document.getElementById('t-count-det');
+  const pager = document.getElementById('t-pager-det');
+  const tbody = document.getElementById('detalle-tbody');
+  if (!tbody) return;
+
+  if (cnt)   cnt.textContent = detalleFiltered.length.toLocaleString() + ' guías';
+  if (pager) pager.textContent = `Pág. ${page} / ${totalP}`;
+
+  const now = new Date();
+  const h48 = new Date(now - 48*3600*1000);
+
+  tbody.innerHTML = slice.map(r => {
+    const isNew = r.fecha >= h48;
+    const code  = r.codigo || '';
+    const tipoClass = code.startsWith('001-') ? 'tag-s001' : code.startsWith('063-') ? 'tag-s063' : code.startsWith('060-') ? 'tag-s060' : 'tag-s057';
+    const red   = r.red.replace('NO PERTENECE A NINGUNA RED','Sin red');
+    return `<tr class="${isNew?'tr-new':''}">
+      <td class="mono" style="white-space:nowrap">${r.fecha.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'})}</td>
+      <td class="mono" style="color:var(--muted)">${r.fecha.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="font-size:11px;color:var(--muted2)">${red}</td>
+      <td style="font-size:11px">${r.centro}${isNew?'<span class="tag-new">NUEVO</span>':''}</td>
+      <td class="mono ${tipoClass}">${code}</td>
+    </tr>`;
+  }).join('');
+}
+
+function sortDet(col) {
+  if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = -1; }
+  filterDetalle();
+}
+function prevPageDet() { if (page > 1) { page--; renderDetalleRows(); } }
+function nextPageDet() { const tp = Math.ceil(detalleFiltered.length/PAGE); if (page < tp) { page++; renderDetalleRows(); } }
+
+// ═══════════════════════════════════════════════════════════════
+// GUÍAS ANULADAS
+// ═══════════════════════════════════════════════════════════════
+let anuladasFiltered = [];
+let sortColAnu = 'red', sortDirAnu = 1;
+let pageAnu = 1;
+const PAGE_ANU = 50;
+
+function renderAnuladas() {
+  // Poblar selector de red
+  const sel = document.getElementById('t-red-anu');
+  if (sel) {
+    const redes = [...new Set(anuladasData.map(r => r.red).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Todas las redes</option>' +
+      redes.map(r => `<option value="${r}">${r.replace('NO PERTENECE A NINGUNA RED','SIN RED')}</option>`).join('');
+  }
+  filterAnuladas();
+}
+
+function filterAnuladas() {
+  const q   = (document.getElementById('t-search-anu')?.value || '').toLowerCase();
+  const red = document.getElementById('t-red-anu')?.value || '';
+
+  anuladasFiltered = anuladasData.filter(r => {
+    if (red && r.red !== red) return false;
+    if (q && !r.establecimiento.toLowerCase().includes(q) &&
+             !r.nDocumento.toLowerCase().includes(q) &&
+             !r.red.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  anuladasFiltered.sort((a, b) => {
+    let av = a[sortColAnu], bv = b[sortColAnu];
+    if (av instanceof Date && bv instanceof Date) return (av - bv) * sortDirAnu;
+    return String(av||'').localeCompare(String(bv||'')) * sortDirAnu;
+  });
+
+  pageAnu = 1;
+  renderAnuladasRows();
+}
+
+function renderAnuladasRows() {
+  const totalP = Math.ceil(anuladasFiltered.length / PAGE_ANU) || 1;
+  if (pageAnu > totalP) pageAnu = totalP;
+  const slice = anuladasFiltered.slice((pageAnu-1)*PAGE_ANU, pageAnu*PAGE_ANU);
+
+  const cnt    = document.getElementById('t-count-anu');
+  const pager  = document.getElementById('t-pager-anu');
+  const tbody  = document.getElementById('anuladas-tbody');
+  const empty  = document.getElementById('anuladas-empty');
+  if (!tbody) return;
+
+  if (cnt)   cnt.textContent   = anuladasFiltered.length + ' anuladas';
+  if (pager) pager.textContent = `Pág. ${pageAnu} / ${totalP}`;
+  if (empty) empty.style.display = anuladasFiltered.length ? 'none' : 'block';
+
+  // Colores por red
+  const redColor = red => {
+    if (!red) return 'var(--muted)';
+    const r = red.toUpperCase();
+    if (r.includes('BONILLA'))    return '#c62828';
+    if (r.includes('VENTANILLA')) return '#1565c0';
+    if (r.includes('BEPECA'))     return '#2e7d32';
+    if (r.includes('BEPEZA'))     return '#2e7d32';
+    return 'var(--muted2)';
+  };
+
+  tbody.innerHTML = slice.map(r => {
+    const red = r.red.replace('NO PERTENECE A NINGUNA RED', 'Sin red');
+    const col = redColor(r.red);
+    const fechaStr = r.fecha
+      ? r.fecha.toLocaleDateString('es-PE', {day:'2-digit', month:'2-digit', year:'numeric'})
+      : '—';
+    return `<tr>
+      <td class="mono" style="white-space:nowrap">${fechaStr}</td>
+      <td style="font-size:12px;font-weight:500">${r.establecimiento}</td>
+      <td class="mono" style="color:var(--accent);font-weight:600">${r.nDocumento}</td>
+      <td style="font-size:11px;color:${col};font-weight:500">${red}</td>
+    </tr>`;
+  }).join('');
+}
+
+function sortAnu(col) {
+  if (sortColAnu === col) sortDirAnu *= -1; else { sortColAnu = col; sortDirAnu = 1; }
+  filterAnuladas();
+}
+function prevPageAnu() { if (pageAnu > 1) { pageAnu--; renderAnuladasRows(); } }
+function nextPageAnu() { const tp = Math.ceil(anuladasFiltered.length/PAGE_ANU); if (pageAnu < tp) { pageAnu++; renderAnuladasRows(); } }
+
+// ═══════════════════════════════════════════════════════════════
+// EXCEL EXPORT (SheetJS)
+// ═══════════════════════════════════════════════════════════════
+function exportExcel() {
+  const rows = detalleFiltered.map(r => ({
+    'Red':        r.red.replace('NO PERTENECE A NINGUNA RED', 'Sin red'),
+    'Centro':     r.centro,
+    'Código':     r.codigo,
+    'Fecha':      r.fecha ? r.fecha.toLocaleDateString('es-PE') : '',
+    'Hora':       r.fecha ? r.fecha.toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit'}) : '',
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+
+  // Ancho de columnas
+  ws['!cols'] = [
+    {wch: 28}, // Red
+    {wch: 40}, // Centro
+    {wch: 14}, // Código
+    {wch: 12}, // Fecha
+    {wch: 8},  // Hora
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Guías');
+
+  const periodo = currentPeriod === 'todos' ? 'todos' : currentPeriod;
+  const fecha   = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `GuiasRemision_${periodo}_${fecha}.xlsx`);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════════
+window.onload = reloadData;
+</script>
+</body>
+</html>
